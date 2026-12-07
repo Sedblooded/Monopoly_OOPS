@@ -1,0 +1,227 @@
+1.	Project Overview 
+Monopoly: Global Edition is a terminal-based version of the Monopoly board game, implemented in C++. The game uses a 40-tile board and includes the main mechanics needed to play, such as moving around the board, buying properties, paying rent and taxes, drawing special cards, going to prison, and determining the winner. 
+Rather than putting the entire program into one large file, the implementation is divided into classes. Each class is responsible for a particular part of the game. For example, Player manages player-related information, Dice handles dice rolls, Board represents and displays the board, and Game brings the rules together. 
+One of the main goals was to build a reasonably complete game while staying within the OOP topics covered up to the mid-semester exam. In particular, the design avoids inheritance and polymorphism, as required by the project constraints. 
+The main ideas used throughout the implementation are: 
+●	Modularity: The code is divided into classes and separate source files, so each part has a clear purpose. 
+●	Encapsulation: Classes keep their internal data private and provide functions for working with it. 
+●	Abstraction: Other parts of the program can use a class through its public interface without needing to know how it works internally. 
+●	Composition: Some classes contain objects of other classes to reuse their functionality without using inheritance. 
+●	Operator overloading: Selected C++ operators are given useful meanings for objects such as players and the board. 
+●	Separation of concerns: Game rules, data management, board display, and user interaction are handled in different parts of the program. 
+2.	System Architecture and File Organisation 
+The project uses the usual C++ header/source-file structure. Header files describe the classes and the functions available to use, while .cpp files contain the actual function implementations. Keeping these separate makes the project easier to navigate and helps prevent main.cpp from becoming a collection of unrelated operations. 
+At a high level, the application is organised as follows: 
+●	main.cpp: Starts the application by calling CLIController::run(). 
+●	CLIController: Displays menus, accepts user input, checks that the input is valid, and provides access to the interactive OOP tests. 
+●	Game: Manages turns and applies the rules for movement, property purchases, rent, taxes, cards, prison, bankruptcy, and winning. 
+●	Board and Tile: Represent the 40 board positions, their categories, property information, and the board's terminal display. 
+●	Player and Dice: Manage player state and generate random dice rolls. 
+●	PropertyData and the named property classes: Store shared property information and represent the individual cities, airports, and utilities. 
+This is a conceptual view of the architecture, rather than a diagram of the exact runtime call sequence. 
+Monopoly_Global 
+├── include/ 
+│   ├── PropertyData.h                 
+│   ├── properties/ 
+│   │   ├── CityProperties.h          
+│   │   ├── AirportProperties.h      
+│   │   └── UtilityProperties.h        
+│   ├── Tile.h                       
+│   ├── Player.h                      
+│   ├── Dice.h                       
+│   ├── Board.h                        
+│   ├── Game.h                        
+│   └── CLIController.h                
+├── src/ 
+│   ├── PropertyData.cpp               
+│   ├── properties/ 
+│   │   ├── CityProperties.cpp         
+│   │   ├── AirportProperties.cpp     
+│   │   └── UtilityProperties.cpp     
+│   ├── Tile.cpp                       
+│   ├── Player.cpp                    
+│   ├── Dice.cpp                      
+│   ├── Board.cpp                      
+│   ├── Game.cpp                      
+│   └── CLIController.cpp              
+├── main.cpp                          
+├── implementation_plan.md             
+└── README.md   
+ 
+2.1	What each component does 
+Component 	Responsibility 
+Player 	Stores player information and handles money-related operations and overloaded operators. 
+Dice 	Generates results for two six-sided dice using a random-number generator. 
+Tile 	Represents information about an individual board tile and its category. 
+Board 	Organises the 40 board positions, holds property instances, and displa
+PropertyData 	Stores common property information and contains rent-calculation logic. 
+Named property classes 	Represent the 22 cities, four airports, and two utilities. 
+Game 	Coordinates turns and applies the main gameplay rules. 
+CLIController 	Handles menus, user input, validation, and the interactive OOP test suite. 
+main.cpp 	Provides the entry point for the application. 
+The reason for dividing the program this way is to keep user interaction separate from the rules of the game. The CLI can ask a player what they want to do, but it is the game logic that determines whether the action is allowed and what effect it has. This makes the code easier to maintain because a change to the menus does not automatically require changes to the gameplay rules. 
+3.	How the Implementation Was Built 
+The implementation can be understood as a series of connected parts. The basic classes represent the game's data, and the game engine uses those classes to carry out a complete turn. 
+3.1	Designing the property model 
+The board contains 28 purchasable properties: 22 cities, four airports, and two utilities. Although these properties have different prices and rent rules, they share some basic information, such as their name, purchase price, and ownership. 
+To avoid repeating the same property-state code in every class, the project uses a 
+PropertyData class to hold the information shared by properties. Each named property class contains a PropertyData object. 
+For example, the design includes classes such as Paris, London, NewYork, TLVAirport, PowerCompany, and WaterCompany. A Paris object represents that particular city, while its contained PropertyData object manages the common property information. 
+This is a has-a relationship: a named property has a PropertyData object. It is also an example of composition, which is particularly useful here because the project was required to avoid inheritance and virtual functions. 
+The constructors for the individual property classes initialise the relevant property information.  Each airport has a purchase price of $200, while each utility costs $150. 
+3.2	Implementing players 
+The Player class represents an individual participant in the game. It stores information such as the player's cash balance, board position, and gameplay status. 
+Instead of letting other classes change these values directly, the player provides functions for common operations. For example: 
+●	canAfford(amount) checks whether the player has enough money for a payment. 
+●	pay(amount) handles a payment. 
+●	receive(amount) adds money to the player's balance. 
+●	moveTo(pos) updates the player's position on the board. 
+These functions give the program a consistent way to work with player data. For instance, when the game needs to charge rent, it can use the player's payment function rather than directly changing the cash variable. Keeping such operations within the class makes the rules easier to manage. 
+The Player class also overloads arithmetic, comparison, and stream operators. These make it possible to use familiar C++ syntax when working with player objects. The operator implementations are explained in Section 4. 
+3.3	Building the board and tiles 
+The board has 40 positions arranged around a rectangular perimeter. Four positions are especially important: 
+Position 	Tile 
+0 	Start 
+10 	Passing By / In 
+Prison 
+20 	Vacation 
+30 	Go to Prison 
+The remaining positions contain properties and other game spaces. 
+The Tile class represents an individual tile, while Board manages the complete arrangement. 
+This keeps the details of a single tile separate from the task of organising and displaying the entire board. 
+The terminal display includes the board perimeter and a central status panel. The panel shows information such as the active player, the player roster, and the marker legend. ANSI colours are used to distinguish player tokens and property ownership markers. The board can be displayed using an overloaded stream insertion operator: 
+std::cout << board; 
+This keeps the code that requests a display simple. The calling code does not need to draw each border or position individually; the board's implementation handles those details. 
+3.4	Dice and movement 
+The Dice class is responsible for generating the results of two six-sided dice. The project uses std::mt19937 as its random-number generator and seeds the generator once, rather than reseeding it every time the dice are rolled. 
+The dice only produces a result. The Game class decides what that result means for the player's movement and what happens when the player reaches a particular tile. 
+Some of the documented movement rules are: 
+●	Passing or landing on Start awards the player $200. 
+●	Landing on the prison corner without being sent to prison counts as visiting. 
+●	Landing on Go to Prison sends the player directly to position 10 without awarding the Start bonus. 
+●	Landing on Vacation does not charge a fee. 
+Keeping these rules in the game logic means that the dice class does not need to know anything about taxes, prison, or special board positions. Its job is simply to generate the roll. 
+3.5	Bringing the rules together in Game 
+The Game class is the main coordinator of gameplay. It uses the other components to manage a player's turn and apply the rules associated with their actions. 
+Its documented responsibilities include: 
+1.	Managing the active player's turn. 
+2.	Processing dice rolls and movement. 
+3.	Checking the destination tile. 
+4.	Handling property purchases and rent. 
+5.	Applying taxes and special-card effects. 
+6.	Managing prison status and release conditions. 
+7.	Checking for bankruptcy. 
+8.	Determining the winner, including the tiebreaker used at the turn limit. 
+Keeping these responsibilities together gives the game one place to manage the overall sequence of events. For example, the CLI may collect a player's choice, but the game logic determines how that choice affects the game state. 
+This also makes the responsibilities of the other classes clearer. Player manages player-related operations, Dice generates rolls, and Board represents the board. Game coordinates these pieces to make the game work as a whole. 
+3.6	Building the command-line interface 
+The CLIController class handles the parts of the program that the user interacts with directly. It displays the main menu and game rules, reads input, validates that input, and guides the user through the available options. It also provides access to the interactive OOP test suite. 
+The application starts in main.cpp, which calls CLIController::run(). This gives the program a clear entry point without placing the entire menu system and game logic inside main(). 
+Separating the interface from the game engine also makes it easier to change how the game is presented without having to rewrite the rules themselves. 
+4.	Mapping the Implementation to OOP Concepts 
+This section connects the concepts covered in class to the design choices used in the project. 
+4.1	Classes and objects 
+A class defines the data and operations associated with a type of entity. An object is an instance of that class, with its own state. 
+The project uses classes to represent the main parts of the game. For example, Player describes what information a player has and what operations can be performed on it. Individual player objects represent the actual participants. Similarly, Dice defines the behaviour of the dice, and a Board object represents the board used during a game. 
+The named property classes provide another example. Paris and London are different class types, each representing a particular city property. This allows the program to represent the individual properties as objects rather than treating the whole board as one large collection of unrelated values. 
+4.2	Encapsulation and data hiding 
+Encapsulation means keeping related data and operations together in a class. Data hiding means restricting direct access to the class's internal state. 
+In this project, mutable information such as a player's cash balance, position, activity status, and prison counters is kept in private member variables. Property ownership is also managed through the relevant property data and interfaces. Public member functions provide controlled ways to work with this information. 
+For example: 
+player.pay(amount); 
+allows the program to request a payment without directly changing the player's cash variable. Likewise: player.canAfford(amount); 
+allows the program to check whether the player can afford a payment without needing to know how the balance is stored. 
+This is useful because the game has many rules involving money and movement. If every class could freely modify a player's state, it would be much harder to keep those rules consistent. Encapsulation gives the program a more controlled way to make changes. 
+4.3	Abstraction 
+Abstraction means exposing the operations that other parts of a program need while keeping the implementation details behind the interface. 
+The project's header and source files help support this separation. A header declares a class's available functions, while the corresponding .cpp file contains their implementations. Someone using the class can understand what operations are available by reading its interface without necessarily needing to study all the code behind them. 
+For example, the calling code can request a payment through player.pay(amount) without needing to understand how the player's data is stored. Similarly, the board can be displayed with: 
+std::cout << board; 
+The code requesting the display does not have to manage tile borders, colour codes, markers, or the central status panel. Those details are handled by the board's implementation. 
+The benefit is that implementation details can be changed without requiring every part of the program to change, as long as the public interface remains compatible. 
+4.4	Composition 
+Composition is a has-a relationship in which one object contains another object as part of its implementation. 
+It is an important design choice in this project because inheritance was outside the required syllabus scope. Each named property class contains a PropertyData object. For example: 
+●	A Paris object has a PropertyData object. 
+●	A TLVAirport object has a PropertyData object. 
+●	A PowerCompany object has a PropertyData object. 
+The contained PropertyData object manages information shared by properties, reducing the amount of common state-management code that would otherwise need to be repeated. 
+Composition was chosen to share this functionality while respecting the restriction against inheritance, base property classes, and virtual functions. It allows each named property to remain its own class while still reusing the common property-data implementation. 
+4.5	Constructors 
+Constructors initialise objects when they are created. In this project, property constructors set up the information required for each property, such as its price and other property-specific details. 
+For example, the documented constructors initialise airports with a purchase price of $200 and utilities with a purchase price of $150. 
+This means that an object can begin with its relevant information already set, rather than relying on a separate sequence of manual assignments after creation. 
+A small distinction worth remembering for a viva: constructors initialise objects; destructors are responsible for cleanup when an object's lifetime ends. The two serve different purposes. 
+4.6	Operator overloading 
+Operator overloading allows existing C++ operators to work with user-defined types. The project uses this feature in the Player class and overloads stream operators for Player and Board. 
+The documented operator behaviour is: 
+Operator 	Behaviour 
++ 	Returns a new player object with an increased cash balance. 
+- 	Returns a new player object with a reduced cash balance. 
++= 	Adds funds to the existing player object. 
+-= 	Subtracts funds from the existing player object. 
+> 	Compares two players' cash balances. 
+< 	Compares two players' cash balances. 
+== 	Checks whether two players have the same cash balance. 
+<< 	Prints a formatted player summary or displays the board, depending on the left-hand operand. 
+>> 	Reads a player name using full-line input while preserving the starting balance. 
+4.7	Modularity and separation of concerns 
+The project also demonstration follows the implementation of keeping the declarations and definitions separated as explained in implementation of data abstraction  
+4.8	Why inheritance and polymorphism are not used 
+The absence of inheritance and polymorphism is intentional. The current project version is designed around the topics covered until now, so it uses separate named property classes and composition rather than a common property base class with virtual functions. 
+This is a design decision made to meet the project's constraints, not a claim that inheritance or polymorphism would be unsuitable for Monopoly in general. 
+In a different version of the program, a common property interface could allow cities, airports, and utilities to provide their own rent-calculation or display behaviour through virtual functions. That approach, however, falls outside the scope of this implementation. 
+5.	How the Game Mechanics Fit the Design 
+The following table connects the main gameplay features to the components responsible for them. 
+Gameplay feature 	Main component 	Related design concept 
+Player money and movement 	Player 	Encapsulation and abstraction 
+Dice rolls 	Dice 	Class responsibility and encapsulation 
+Board arrangement 	Board and Tile 	Composition of system components and abstraction 
+Property ownership and rent data 	PropertyData and named 
+property classes 	Composition, encapsulation, and constructors 
+Turn sequence and movement rules 	Game 	Coordination and modularity 
+Taxes and special cards 	Game 	Centralised rule handling 
+Prison and release rules 	Game 	State management 
+Bankruptcy and victory 	Game 	Rule enforcement and state management 
+Board and player display 	Stream operators 	Operator overloading and abstraction 
+Menus and user input 	CLIController 	Separation of concerns 
+Interactive OOP tests 	CLIController 	Testing and demonstration of class interfaces 
+The main point is that no single class needs to handle every detail of the game. Each component has a defined role, and the game engine coordinates them when a player takes a turn. 
+6.	Important Implementation Details 
+6.1	Rent calculation 
+The project documents three approaches to rent calculation: 
+●	Cities: Rent is calculated at 15% according to the documented rule. 
+●	Airports: Rent follows tiers of $25, $50, $100, and $200. 
+●	Utilities: Rent is calculated using a multiplier of either four or ten times the dice result. 
+The shared property-data component contains rent-calculation logic, while Game handles the effect of rent during gameplay. Keeping the calculation separate from the turn sequence helps avoid mixing property data with the wider rules of the game. 
+6.2	Taxes and special cards 
+The documented rules include an earnings tax of 10%, a premium tax of $75, six Treasure cards, and six Surprise cards. 
+These effects are processed by the gameplay system rather than being treated as simple interface actions. The CLI can display a message or collect a choice, but the game logic is responsible for applying the corresponding effect to the game state. 
+6.3	Prison logic 
+The implementation distinguishes between visiting the prison corner and actually being sent to prison. Although both situations involve the same board position, they do not represent the same gameplay state. 
+The documented release mechanisms are: 
+●	Paying a $200 exit fee. 
+●	Being released automatically after two skipped turns. 
+Landing on Go to Prison sends the player directly to position 10 without awarding the Start bonus. 
+This is a useful example of why the program needs to track more than just a player's position. The position tells the game where the player is, but the prison status and related counters determine how the player is allowed to proceed. 
+6.4	Bankruptcy and victory 
+The documented bankruptcy handling includes clearing assets. The game determines the winner either when only one player remains or through a cash-based tiebreaker when the 100-turn limit is reached. 
+These rules depend on the game engine coordinating information from different parts of the program. Bankruptcy and victory are not isolated values; they are outcomes determined by the state of the game and its players. 
+6.5	Board rendering and terminal alignment 
+One of the more visible parts of the project is the terminal board. It displays the 40-tile perimeter alongside a central panel containing game information. 
+The renderer accounts for visible character widths while ignoring ANSI escape sequences. This matters because colour codes affect terminal formatting but do not take up visible character space in the same way as ordinary text. If those codes were counted as regular characters, the board's borders and columns could become misaligned. 
+The renderer also uses dedicated ANSI colours for player tokens and markers for property ownership. Although this is a display-related feature rather than a gameplay rule, it demonstrates how the board class hides the complexity of formatting behind a simple interface. 
+7.	Limitations and Scope 
+The project deliberately leaves out several features: 
+●	No graphical user interface or graphics libraries. 
+●	No colour-group monopolies or house/hotel construction. 
+●	No mortgages or trading between players. 
+●	No inheritance or polymorphism. 
+●	No game customisation options, such as changing starting money or the rent percentage. 
+These limits keep the implementation focused on the required gameplay features and the OOP concepts covered by the course. 
+One trade-off is the use of many named property classes without a shared polymorphic base class. This meets the course restrictions, but some operations may be more repetitive than they would be in a design using inheritance. Composition helps reduce duplication by placing shared property-state management in PropertyData. 
+8.	Conclusion 
+Monopoly: Global Edition brings together several C++ classes to create a playable, terminal-based game. Instead of putting all the logic into one place, the implementation separates player operations, property data, board representation, dice generation, gameplay rules, and user interaction. 
+The project provides practical examples of encapsulation, abstraction, composition, constructors, and operator overloading. Encapsulation keeps important state under controlled access, while abstraction allows classes to be used through straightforward interfaces. Composition lets the named property classes reuse PropertyData without relying on inheritance, and operator overloading makes selected operations on player and board objects fit naturally into C++ syntax. 
+The Game and CLIController classes demonstrate another important lesson: the rules of an application and the way a user interacts with it do not need to live in the same place. Dividing these responsibilities makes the project easier to follow, test, and maintain. 
+Overall, the implementation is shaped by both the requirements of the game and the topics permitted by the course. Its design choices  

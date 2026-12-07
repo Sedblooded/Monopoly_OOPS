@@ -1,0 +1,20 @@
+# Compiled binaries and object files
+*.exe
+*.out
+*.o
+*.obj
+*.pdb
+*.ilk
+
+# Build directories
+build/
+out/
+x64/
+Debug/
+Release/
+
+# IDE / Editor files
+.vs/
+.vscode/
+*.user
+*.suo
