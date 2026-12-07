@@ -18,3 +18,9 @@ Release/
 .vscode/
 *.user
 *.suo
+
+# Local reference / scratch files
+Monopoly_ Global  (3).pdf
+meow.txt
+global_monopoly_reference.jpeg
+Monopoly_Global_OOP_Antigravity_Specification_Updated.*
